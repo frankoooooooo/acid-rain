@@ -31,7 +31,7 @@ static void diagnose(const Screen& f) {
     }
     for (u32 i = 0; i < Screen::node_count; ++i) {
         const Node& n = f.nodes[i];
-        if (!placement(n.x, n.y, n.scale) || !rotation_valid(n.cos, n.sin) || n.shade >= Screen::palette_count || n.paint > fill_and_stroke)
+        if (!placement(n.x, n.y, n.scale) || !rotation_valid(n.cos, n.sin) || n.shade >= Screen::palette_count || n.paint > opxy::draw::Paint::fill_and_stroke)
             std::printf("  node %u: %d, %d scale %d turn %d, %d shade %u\n", i, n.x, n.y, n.scale, n.cos, n.sin, n.shade);
     }
 }
@@ -126,7 +126,7 @@ static void play(const char* name, const i32 (&slots)[8], double& average, u32& 
             input.held_notes = 0;
         }
         std::memcpy(&last, &frame, sizeof frame);
-        acidrain::display(state, input, frame);
+        acidrain::display(state, opxy::SynthScreenInput{input, false, {}, {}, {}}, frame);
         if (!opxy::draw::valid(frame)) {
             std::printf("FAIL %s: invalid frame %u\n", name, n);
             diagnose(frame);

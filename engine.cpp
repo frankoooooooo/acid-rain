@@ -1,6 +1,6 @@
 #include "core.h"
 #include "tables.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 
 // Acid Rain's voice: Robin Schmidt's Open303 (MIT, see NOTICE) in fixed point
 // at 1x: a polyBLEP saw, Open303's TB_303 ladder with its feedback highpass and

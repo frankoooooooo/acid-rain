@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   # Pinned to the SDK staging commit this machine was tested against.
-  OPEN_XY_REF: 9ff4c0f4120e73cd99206ad19b4adfeb4c350ae3
+  OPEN_XY_REF: e7097bbcaa525cb4422cd9380c1b9857d55a7843
 jobs:
   machine:
     runs-on: ubuntu-latest

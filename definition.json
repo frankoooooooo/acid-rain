@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "acidrain",
   "name": "Acid Rain",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 220,
         "maximum": 5600
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "reso",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "envmod",
@@ -34,7 +38,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "decay",
@@ -45,7 +51,9 @@
         "minimum": 0.2,
         "maximum": 2.0
       },
-      "display": "duration"
+      "slot": 3,
+      "unit": "ms",
+      "caption": "valueWithUnit"
     },
     {
       "id": "accent",
@@ -55,12 +63,23 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "off",
-          "on",
-          "auto"
+          {
+            "id": "off",
+            "label": "off"
+          },
+          {
+            "id": "on",
+            "label": "on"
+          },
+          {
+            "id": "auto",
+            "label": "auto"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 4,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "slide",
@@ -70,12 +89,23 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "off",
-          "on",
-          "auto"
+          {
+            "id": "off",
+            "label": "off"
+          },
+          {
+            "id": "on",
+            "label": "on"
+          },
+          {
+            "id": "auto",
+            "label": "auto"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 5,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "ph",
@@ -87,7 +117,10 @@
         "minimum": 2,
         "maximum": 7
       },
-      "display": "ratio"
+      "slot": 6,
+      "unit": "ratio",
+      "caption": "valueWithUnit",
+      "precision": 1
     },
     {
       "id": "dew",
@@ -99,7 +132,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 7,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "presets": {
@@ -190,5 +225,58 @@
       "palette": 8
     }
   },
-  "press": "page"
+  "press": "page",
+  "savedOrder": {
+    "parameters": [
+      [
+        "cutoff",
+        false,
+        []
+      ],
+      [
+        "reso",
+        false,
+        []
+      ],
+      [
+        "envmod",
+        false,
+        []
+      ],
+      [
+        "decay",
+        false,
+        []
+      ],
+      [
+        "accent",
+        false,
+        [
+          "off",
+          "on",
+          "auto"
+        ]
+      ],
+      [
+        "slide",
+        false,
+        [
+          "off",
+          "on",
+          "auto"
+        ]
+      ],
+      [
+        "ph",
+        false,
+        []
+      ],
+      [
+        "dew",
+        false,
+        []
+      ]
+    ],
+    "shift": []
+  }
 }

@@ -1,6 +1,6 @@
 #pragma once
 #include "rain_tables.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 
 // The humidity model, shared by the engine and the screen so the screen draws
 // the accents and slides the audio plays. It depends only on the time between

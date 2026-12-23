@@ -130,16 +130,16 @@ struct Water {
     i32 fade;         // decay: e-folding rate, Q10 per second
 };
 
-static inline Water water(const Input& input) {
+static inline Water water(const opxy::SynthScreenInput& input) {
     Water w;
     w.front_speed = 1024;  // 1 unit/s: across the face in 0.6 s
-    const i32 cutoff = input.slots[0] < 0 ? 0 : input.slots[0] >> 15;  // Q16
+    const i32 cutoff = input.slots()[0] < 0 ? 0 : input.slots()[0] >> 15;  // Q16
     w.tight = (20 * power(2 * cutoff - 52429)) >> 14;                  // 20 x 2^(2 (c - 0.4)): 11..46
-    const i32 reso = input.slots[1] < 0 ? 0 : input.slots[1] >> 21;    // Q10
+    const i32 reso = input.slots()[1] < 0 ? 0 : input.slots()[1] >> 21;    // Q10
     w.rings = 1024 + 7 * reso;                                          // 1 to 8 wavelengths
-    const i32 env = input.slots[2] < 0 ? 0 : input.slots[2] >> 21;
+    const i32 env = input.slots()[2] < 0 ? 0 : input.slots()[2] >> 21;
     w.height = 154 + (env * 870 >> 10);                                 // 0.15 .. 1.0 of the tallest ring, Q10
-    const i32 knob = input.slots[3] < 0 ? 0 : input.slots[3] >> 15;
+    const i32 knob = input.slots()[3] < 0 ? 0 : input.slots()[3] >> 15;
     const i32 tau = (205 * power(static_cast<i32>((static_cast<u32>(knob) * 3402u) >> 10))) >> 14;  // 0.2 .. 2.0 s, Q10
     w.fade = 369 * 1024 / (tau < 205 ? 205 : tau);  // 0.36 / tau: 0.9 at the default 0.4 s, 1.8 at 0.2 s, 0.18 at 2.0 s
     return w;
@@ -294,58 +294,58 @@ inline void display_reset(DisplayState& state) {
     state.started = 0;
 }
 
-static inline void restart(DisplayState& state, const Input& input) {
+static inline void restart(DisplayState& state, const opxy::SynthScreenInput& input) {
     const PageHeader header = state.header;
     const NoteTracker notes = state.notes;
     state = DisplayState();
     state.header = header;
     state.notes = notes;
     state.started = 1;
-    state.track = input.track;
-    state.serial = input.note_on_serial;
+    state.track = input.track().firmwareIndex();
+    state.serial = input.noteSerial();
     state.since_accent = 10 * second;
     state.since_turn = 10 * second;
     for (u32 i = 0; i < splash_count; ++i) state.splashes[i].age = -1;
-    for (u32 i = 0; i < 4; ++i) state.knobs[i] = input.slots[i];
+    for (u32 i = 0; i < 4; ++i) state.knobs[i] = input.slots()[i];
     for (u32 i = 0; i < 4; ++i) state.keys[i] = 1;
 }
 
 // --- The frame -----------------------------------------------------------------
-inline void display(DisplayState& state, const Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     // The header: both pages, captions in real units.
     const char* const titles[8] = {"cutoff", "reso", "env mod", "decay", "accent", "slide", "ph", "dew"};
     char values[8][header_capacity];
-    hertz(values[0], input.slots[0]);
-    header_amount(values[1], header_capacity, input.slots[1]);
-    header_amount(values[2], header_capacity, input.slots[2]);
-    seconds(values[3], input.slots[3]);
-    enum_caption(values[4], input.slots[4]);
-    enum_caption(values[5], input.slots[5]);
-    acidity_caption(values[6], input.slots[6]);
-    header_amount(values[7], header_capacity, input.slots[7]);
+    hertz(values[0], input.slots()[0]);
+    header_amount(values[1], header_capacity, input.slots()[1]);
+    header_amount(values[2], header_capacity, input.slots()[2]);
+    seconds(values[3], input.slots()[3]);
+    enum_caption(values[4], input.slots()[4]);
+    enum_caption(values[5], input.slots()[5]);
+    acidity_caption(values[6], input.slots()[6]);
+    header_amount(values[7], header_capacity, input.slots()[7]);
     page_header(state.header, input, frame, titles, values, s::header);
 
     const NoteEvents events = state.notes.update(input);
     (void)events;
-    const bool fresh = !state.started || state.track != input.track;
+    const bool fresh = !state.started || state.track != input.track().firmwareIndex();
     if (fresh) restart(state, input);
-    const bool still = input.reduced_motion != 0;
-    const i32 dt = fresh ? 0 : clamp(input.elapsed, 0, 205);
-    const bool held = input.held_notes != 0 && input.held_notes <= 128;
-    const i32 acid = acidity(input.slots[6]) >> 5;  // Q10
+    const bool still = input.reducedMotion() != 0;
+    const i32 dt = fresh ? 0 : clamp(input.elapsed(), 0, 205);
+    const bool held = input.heldNotes().valueOr(opxy::draw::notes_unavailable) != 0 && input.heldNotes().valueOr(opxy::draw::notes_unavailable) <= 128;
+    const i32 acid = acidity(input.slots()[6]) >> 5;  // Q10
 
     // Note starts: the same humidity as the engine decides the rain.
-    u32 started = fresh ? 0 : input.note_on_serial - state.serial;
-    state.serial = input.note_on_serial;
+    u32 started = fresh ? 0 : input.noteSerial() - state.serial;
+    state.serial = input.noteSerial();
     if (started > 4) started = 4;
     state.since_note = clamp(state.since_note + dt, 0, 12 * second);  // the rain model caps gaps at 12 s; no overflow on a long idle
     for (u32 n = 0; n < started; ++n) {
-        const u32 serial = input.note_on_serial - (started - 1 - n);
+        const u32 serial = input.noteSerial() - (started - 1 - n);
         const u32 blocks = static_cast<u32>(state.since_note) * 689u >> 10;  // 44100 / 64 blocks a second
         state.since_note = 0;
-        const RainNote rain = rain_note(state.rain, blocks, input.slots[6], input.slots[7]);
+        const RainNote rain = rain_note(state.rain, blocks, input.slots()[6], input.slots()[7]);
         const bool rained = rain.accent;
-        const u32 a = choice(input.slots[4]), sl = choice(input.slots[5]);
+        const u32 a = choice(input.slots()[4]), sl = choice(input.slots()[5]);
         const bool accented = a == 1 || (a == 2 && rained);
         const bool slid = sl == 1 || (sl == 2 && rain.slide);
         // Where it lands: a hash of the note counter, inside the face.
@@ -418,8 +418,8 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
     state.since_turn += dt;
     bool turned = false;
     for (u32 i = 0; i < 4; ++i) {
-        turned = turned || state.knobs[i] != input.slots[i];
-        state.knobs[i] = input.slots[i];
+        turned = turned || state.knobs[i] != input.slots()[i];
+        state.knobs[i] = input.slots()[i];
     }
     if (turned && !fresh && !still && state.since_turn >= static_cast<i32>(ripple_turn)) {
         state.since_turn = 0;
@@ -565,9 +565,9 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
         }
     }
     if (fresh) {
-        place(frame, 0, px, py, 2 * unit, line, stroke);
-        place(frame, 1, px, py, 2 * unit, smile_line, stroke);
-        for (u32 n = 2; n < 4; ++n) place(frame, n, px, py, 2 * unit, face, stroke);  // the eyes' own weight
+        place(frame, 0, px, py, 2 * unit, line, opxy::draw::Paint::stroke);
+        place(frame, 1, px, py, 2 * unit, smile_line, opxy::draw::Paint::stroke);
+        for (u32 n = 2; n < 4; ++n) place(frame, n, px, py, 2 * unit, face, opxy::draw::Paint::stroke);  // the eyes' own weight
     }
 
     // The grid's centre: each joint refracted, each segment turned and scaled
@@ -622,7 +622,7 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
         const i32 dx = state.joint_x[b] - state.joint_x[a], dy = state.joint_y[b] - state.joint_y[a];
         const i32 length = static_cast<i32>(root(static_cast<u32>((dx >> 4) * (dx >> 4) + (dy >> 4) * (dy >> 4)))) << 4;
         const i32 safe = length < unit ? unit : length;
-        place(frame, s::grid + g, state.joint_x[a], state.joint_y[a], clamp(safe / s::segment, 64, 2 * unit), grey, stroke);
+        place(frame, s::grid + g, state.joint_x[a], state.joint_y[a], clamp(safe / s::segment, 64, 2 * unit), grey, opxy::draw::Paint::stroke);
         const Turn along = {dx * unit / safe, dy * unit / safe};
         turn(frame, s::grid + g, along);
     }
@@ -650,7 +650,7 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
             const i32 v = splash.v + ((s::wave[angle] * radius) >> 10);
             i32 x, y;
             screen_point(u, v, 0, 0, x, y);
-            place(frame, first + i, snap(x), snap(y), unit, bright, fill_and_stroke);
+            place(frame, first + i, snap(x), snap(y), unit, bright, opxy::draw::Paint::fill_and_stroke);
             if (t < 205) ++state.splash_cost;  // the crown spreads for 0.2 s, then holds
         }
         // The droplets: out at 0.18 to 0.44 units/s, up at 5.5 to 9.5, gravity 24.
@@ -678,7 +678,7 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
             const i32 v = splash.v + ((s::wave[angle] * travel) >> 10);
             i32 x, y;
             screen_point(u, v, 0, 0, x, y);
-            place(frame, node, snap(x), snap(y - height * 16), unit, bright, fill_and_stroke);
+            place(frame, node, snap(x), snap(y - height * 16), unit, bright, opxy::draw::Paint::fill_and_stroke);
             ++state.splash_cost;
         }
         if (!flying) {
@@ -698,15 +698,15 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
             // A large cell for an accent, a dim one for a short gate; a bar slides
             // in from the cell before; a square above jumps an octave.
             if (cell & lane_used) place(frame, s::lane + i, x, lane_y, cell & lane_accented ? 2 * unit : unit,
-                                        cell & lane_accented ? bright : cell & lane_short ? dim : mid, fill_and_stroke);
+                                        cell & lane_accented ? bright : cell & lane_short ? dim : mid, opxy::draw::Paint::fill_and_stroke);
             else hide(frame, s::lane + i);
-            if (cell & lane_slid) place(frame, s::lane + 16 + i, x - 2 * unit, lane_y, unit, bright, fill_and_stroke);
+            if (cell & lane_slid) place(frame, s::lane + 16 + i, x - 2 * unit, lane_y, unit, bright, opxy::draw::Paint::fill_and_stroke);
             else hide(frame, s::lane + 16 + i);
-            if (cell & lane_octave) place(frame, s::lane + 32 + i, x, lane_y - 10 * unit, unit, bright, fill_and_stroke);
+            if (cell & lane_octave) place(frame, s::lane + 32 + i, x, lane_y - 10 * unit, unit, bright, opxy::draw::Paint::fill_and_stroke);
             else hide(frame, s::lane + 32 + i);
         }
         if (state.head) place(frame, s::lane + 48, lane_left + static_cast<i32>((state.head - 1) % 16) * lane_step,
-                              lane_y + 10 * unit, unit, mid, fill_and_stroke);
+                              lane_y + 10 * unit, unit, mid, opxy::draw::Paint::fill_and_stroke);
         else hide(frame, s::lane + 48);
     }
 }

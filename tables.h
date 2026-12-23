@@ -1,6 +1,6 @@
 #pragma once
 // Written by tools/make_tables.py: edit that and run it again.
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 
 namespace acidrain {
 namespace tables {
